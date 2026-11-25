@@ -15,3 +15,6 @@ wheels/
 .env.*
 .vscode/
 .idea/
+
+# Bosch BMI270 configuration image, uploaded to the IMU at every start
+!bmi270_config.bin

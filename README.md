@@ -31,6 +31,7 @@ Install the host tools with `uv sync`, connect a board and run:
 ```sh
 ./deploy.sh                    # remember_demo.py
 ./deploy.sh scr_demo.py        # leader election and node count
+./deploy.sh imu_demo.py        # accelerometer, gyroscope and magnetometer
 ```
 
 The script builds the required Phyelds modules as MicroPython bytecode, 
@@ -49,6 +50,9 @@ The aggregate examples communicate over ESP-NOW and report results on the displa
 - `board.py`: power button, display and ESP-NOW host.
 - `remember_demo.py`: round counter and neighbors.
 - `scr_demo.py`: leader election, hop distance and node count.
+- `imu.py`: the nine-axis IMU (BMI270 + MMC5983MA): `IMU().acceleration()`, `rotation()`, `magnetic()`, `tilt()`, `temperature()`.
+- `imu_demo.py`: IMU readings on the display.
+- `bmi270_config.bin`: configuration image the BMI270 needs at every start, from Bosch's [BMI270 SensorAPI](https://github.com/boschsensortec/BMI270_SensorAPI) (BSD-3-Clause).
 - `deploy.sh`: build and copy a selected example to the board.
 
 Generated files, virtual environments and downloaded firmware are ignored by Git.
