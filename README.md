@@ -20,9 +20,12 @@ The firmware binary is not stored in this repository. Download
 
 ```sh
 uv sync
-uv run esptool --chip esp32c6 erase-flash
-uv run esptool --chip esp32c6 write-flash 0 ESP32_GENERIC_C6-20260824-v1.29.0.bin
+uv run esptool --chip esp32c6 write-flash --erase-all 0 ESP32_GENERIC_C6-20260824-v1.29.0.bin
 ```
+
+This command erases the entire flash. If the Dropbot powers off on reset,
+hold its power button while flashing and deploying the first demo. Release
+the button when the demo starts.
 
 ## Deploy
 
@@ -32,6 +35,10 @@ Install the host tools with `uv sync`, connect a board and run:
 ./deploy.sh                    # remember_demo.py
 ./deploy.sh scr_demo.py        # leader election and node count
 ./deploy.sh imu_demo.py        # accelerometer, gyroscope and magnetometer
+./deploy.sh compass_demo.py    # compass needle on the display, heading on serial
+./deploy.sh magnetometer_demo.py  # magnetometer only: raw, board field, Earth field, heading
+./deploy.sh north_demo.py      # the robot turns to magnetic north and drives there
+uv run mpremote run calibrate_magnetometer.py  # once per robot: turn it by hand, saves the motor magnets' field
 ```
 
 The script builds the required Phyelds modules as MicroPython bytecode, 
@@ -52,6 +59,11 @@ The aggregate examples communicate over ESP-NOW and report results on the displa
 - `scr_demo.py`: leader election, hop distance and node count.
 - `imu.py`: the nine-axis IMU (BMI270 + MMC5983MA): `IMU().acceleration()`, `rotation()`, `magnetic()`, `tilt()`, `temperature()`.
 - `imu_demo.py`: IMU readings on the display.
+- `compass_demo.py`: compass dial and magnetic heading with the robot held flat.
+- `magnetometer_demo.py`: all the magnetometer data on the display.
+- `motors.py`: the two wheels (DRV8833): `Motors().drive(left, right)`, `stop()`.
+- `north_demo.py`: drive towards magnetic north with the magnetometer.
+- `calibrate_magnetometer.py`: measure once the field of the robot itself, so the heading is right from the start.
 - `bmi270_config.bin`: configuration image the BMI270 needs at every start, from Bosch's [BMI270 SensorAPI](https://github.com/boschsensortec/BMI270_SensorAPI) (BSD-3-Clause).
 - `deploy.sh`: build and copy a selected example to the board.
 

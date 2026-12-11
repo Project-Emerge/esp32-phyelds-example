@@ -8,11 +8,13 @@ The nine-axis IMU of the Dropbot: accelerometer, gyroscope and magnetometer.
     gx, gy, gz = imu.rotation()      # deg/s, about (0, 0, 0) with the board still
     mx, my, mz = imu.magnetic()      # microtesla, the Earth's field is 25-65 uT
     roll, pitch = imu.tilt()         # degrees, (0, 0) with the board flat
+    imu.heading()                    # degrees from magnetic north, 0-360, board flat
     imu.temperature()                # degrees Celsius, of the chip
 
 Two chips on the I2C bus of the display: a Bosch BMI270 (accelerometer, gyroscope) and a
 MEMSIC MMC5983MA (magnetometer). Readings are raw, in the axes of the chips: no bias removal,
-and the magnetometer needs a hard-iron calibration (the motor magnets) before it gives a heading.
+the magnetometer removes the field of the board itself (motor magnets) if calibrate_magnetometer.py
+has saved it in OFFSET_FILE: without it the heading can be off by tens of degrees.
 Ported from the Rust drivers of Project-Emerge-dropbot-firmware:
 https://github.com/Project-Emerge/Project-Emerge-dropbot-firmware/tree/main/src/drivers/imu
 """
@@ -25,11 +27,13 @@ import board
 BMI270_ADDRESSES = (0x68, 0x69)  # SDO low or high: the first that answers
 MMC5983MA = 0x30
 CONFIG_FILE = "bmi270_config.bin"  # Bosch configuration image: the BMI270 does not start without it
+OFFSET_FILE = "magnetic_offset.txt"  # field of the board itself, "x y" in uT, written by calibrate_magnetometer.py
 CHUNK = 128  # bytes of the image per I2C write
 
 GRAVITY = 9.80665
 ACCEL_SCALE = 4 * GRAVITY / 32768  # m/s^2 per count, at +-4 g
 GYRO_SCALE = 1000 / 32768  # deg/s per count, at +-1000 deg/s
+HEADING_DIRECTION = 1  # set to -1 if heading() goes down when the board turns clockwise (seen from above)
 
 
 def field(data):
@@ -44,9 +48,18 @@ class IMU:
     """Start both chips (about 0.3 s, the BMI270 needs its configuration uploaded at every start)."""
 
     def __init__(self, i2c=board.i2c):
+        if i2c is None:
+            raise OSError("IMU I2C bus unavailable")
         self.i2c = i2c
         self.bmi270 = self._start_bmi270()
         self._start_mmc5983ma()
+        self.magnetic_offset = (0, 0, 0)  # field of the board itself, subtracted from every reading
+        try:
+            with open(OFFSET_FILE) as saved:
+                x, y = (float(v) for v in saved.read().split())
+            self.magnetic_offset = (x, y, 0)
+        except (OSError, ValueError):  # not calibrated: raw readings
+            pass
 
     def acceleration(self):
         """(x, y, z) in m/s^2, gravity included."""
@@ -57,8 +70,13 @@ class IMU:
         return tuple(v * GYRO_SCALE for v in struct.unpack("<3h", self._read(self.bmi270, 0x12, 6)))
 
     def magnetic(self):
-        """(x, y, z) magnetic field in microtesla."""
-        return field(self._read(MMC5983MA, 0x00, 7))
+        """(x, y, z) magnetic field in microtesla, minus the field of the board itself if calibrated."""
+        return tuple(v - o for v, o in zip(field(self._read(MMC5983MA, 0x00, 7)), self.magnetic_offset))
+
+    def heading(self):
+        """Degrees from magnetic north to the x axis of the chip, 0-360, clockwise. Board flat."""
+        x, y, _ = self.magnetic()
+        return HEADING_DIRECTION * math.degrees(math.atan2(y, x)) % 360
 
     def tilt(self):
         """(roll, pitch) in degrees from gravity: right only while the board is not accelerating."""

@@ -22,4 +22,4 @@ def describe(result):
 if __name__ == "__main__":
     # Compact paths and the binary codec: about 10 bytes a message, an ESP-NOW packet holds 250.
     device = Device(board.device_id(), program, paths="compact", binary=True, lifetime=SILENT_ROUNDS)
-    board.Host("Phyelds", device, describe).run()
+    board.Host("Phyelds", device, describe, round_ms=50).run()

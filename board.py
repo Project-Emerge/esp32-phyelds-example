@@ -13,14 +13,14 @@ BROADCAST = b"\xff" * 6
 kill = Pin(20, Pin.OUT, value=1)  # KILL -> STM6601 PS_HOLD: high keeps the board on, low powers it off
 button = Pin(21, Pin.IN, Pin.PULL_UP)  # INT <- STM6601 PB_OUT: low while the button is pressed
 
-i2c = I2C(0, scl=Pin(22), sda=Pin(23))  # shared by the display and the IMU
-
+i2c = None
+oled = None
 try:
+    i2c = I2C(0, scl=Pin(22), sda=Pin(23))  # shared by the display and the IMU
     import ssd1306
-    # this is needed for the display to work, even if the board has no display: it will raise OSError on I2C init
     oled = ssd1306.SSD1306_I2C(128, 64, i2c)
-except (ImportError, OSError):  # no driver installed or no display answering: show() does nothing
-    oled = None
+except (ImportError, OSError):  # the serial demos also work without a display
+    pass
 
 
 def show(*lines):
